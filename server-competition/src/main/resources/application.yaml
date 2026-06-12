@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: competition-service
+
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://config-server:8888}"
+
+  cloud:
+    config:
+      enabled: true
+      uri: ${CONFIG_SERVER_URL:http://config-server:8888}
+      fail-fast: false
+
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://mongo:27017/competition_db}
+      database: ${MONGO_DB:competition_db}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:msuser_admin}
+    password: ${RABBITMQ_PASSWORD:msuser_mdp}
+    virtual-host: /
+    connection-timeout: 5000
+
+#  Config Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+rabbitmq:
+  exchange:
+    user-events: competition.events
+  routing-key:
+    user-registered: competition.registered
+    expertise-updated: competition.expertise.updated
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:competition-service}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
