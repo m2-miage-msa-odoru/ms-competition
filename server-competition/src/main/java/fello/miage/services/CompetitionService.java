@@ -3,6 +3,7 @@ package fello.miage.services;
 import fello.miage.components.CompetitionComponent;
 import fello.miage.exceptions.rest.BadRequestRestException;
 import fello.miage.mappers.CompetitionMapper;
+import fello.miage.messaging.producer.RabbitMQProducer;
 import fello.miage.modeles.CompetitionEntity;
 import fello.miage.modeles.ResultatEntity;
 import fello.miage.requests.CompetitionRequest;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 public class CompetitionService {
     private final CompetitionMapper competitionMapper;
     private final CompetitionComponent competitionComponent;
+    private final RabbitMQProducer rabbitMQProducer;
 
     public List<CompetitionDTO> creatCompetitions(List<CompetitionRequest> competitionRequests) {
         try {
@@ -30,6 +32,9 @@ public class CompetitionService {
                     .collect(Collectors.toList());
 
             List<CompetitionEntity> saved = competitionComponent.createCompetition(entities);
+
+            // Publie un événement par compétition créée (alimente ms-stats)
+            saved.forEach(rabbitMQProducer::publishCompetitionCreated);
 
             return saved.stream()
                     .map(competitionMapper::toDTO)
@@ -70,6 +75,10 @@ public class CompetitionService {
 
         ResultatEntity toSave = competitionMapper.toEntity(resultatRequest);
         ResultatEntity saved = competitionComponent.saveResultat(toSave);
+
+        // Publie un événement résultat créé (alimente ms-stats)
+        rabbitMQProducer.publishResultatCreated(saved);
+
         return competitionMapper.toDTO(saved);
     }
 
